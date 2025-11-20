@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { ChatContextType, DateInfoType, EntityInfoType, FilterItemType } from '../../common/type';
 import { Button, DatePicker, Row, Col } from 'antd';
 import { CheckCircleFilled, CloseCircleFilled, ReloadOutlined } from '@ant-design/icons';
@@ -62,6 +62,18 @@ const ParseTip: React.FC<Props> = ({
   onRefresh,
   handlePresetClick,
 }) => {
+  const [elapsedTime, setElapsedTime] = useState(0);
+
+  useEffect(() => {
+    if (parseLoading) {
+      setElapsedTime(0);
+      const timer = setInterval(() => {
+        setElapsedTime((prev) => prev + 1);
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [parseLoading]);
+
   const ranges: Record<RangeKeys, RangeValue> = {
     近7日: [dayjs().subtract(7, 'day'), dayjs()],
     近14日: [dayjs().subtract(14, 'day'), dayjs()],
@@ -106,7 +118,14 @@ const ParseTip: React.FC<Props> = ({
   };
 
   if (parseLoading) {
-    return getNode('意图解析中');
+    return getNode(
+      <>
+        意图解析中
+        {elapsedTime > 0 && (
+          <span className={`${prefixCls}-title-tip`}>(已等待 {elapsedTime} 秒)</span>
+        )}
+      </>
+    );
   }
 
   if (parseTip) {
