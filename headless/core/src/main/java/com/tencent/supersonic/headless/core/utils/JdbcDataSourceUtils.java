@@ -33,6 +33,8 @@ public class JdbcDataSourceUtils {
     }
 
     public static boolean testDatabase(DatabaseResp database) {
+        // Set connection timeout to 30 seconds for faster failure detection
+        DriverManager.setLoginTimeout(30);
 
         try {
             Class.forName(getDriverClassName(database.getUrl()));
@@ -40,27 +42,77 @@ public class JdbcDataSourceUtils {
             log.error(e.toString(), e);
             return false;
         }
+
+        // Add timeout parameters to URL if not already present
+        String urlWithTimeout = addTimeoutToUrl(database.getUrl());
+
         // presto/trino ssl=false connection need password
         if (database.getUrl().startsWith("jdbc:presto")
                 || database.getUrl().startsWith("jdbc:trino")) {
             if (database.getUrl().toLowerCase().contains("ssl=false")) {
-                try (Connection con = DriverManager.getConnection(database.getUrl(),
+                try (Connection con = DriverManager.getConnection(urlWithTimeout,
                         database.getUsername(), null)) {
                     return con != null;
                 } catch (SQLException e) {
-                    log.error(e.toString(), e);
+                    log.error("Database connection test failed: {}", e.getMessage());
+                    return false;
                 }
             }
         } else {
-            try (Connection con = DriverManager.getConnection(database.getUrl(),
+            try (Connection con = DriverManager.getConnection(urlWithTimeout,
                     database.getUsername(), database.passwordDecrypt())) {
                 return con != null;
             } catch (SQLException e) {
-                log.error(e.toString(), e);
+                log.error("Database connection test failed: {}", e.getMessage());
+                return false;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Add connection timeout parameters to JDBC URL if not already present
+     * For MySQL: connectTimeout and socketTimeout
+     * For other databases: may need different parameters
+     */
+    private static String addTimeoutToUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return url;
+        }
+
+        // For MySQL
+        if (url.startsWith("jdbc:mysql://")) {
+            if (!url.contains("connectTimeout=")) {
+                String separator = url.contains("?") ? "&" : "?";
+                url = url + separator + "connectTimeout=30000"; // 30 seconds
+            }
+            if (!url.contains("socketTimeout=")) {
+                url = url + "&socketTimeout=30000"; // 30 seconds
+            }
+        }
+        // For PostgreSQL
+        else if (url.startsWith("jdbc:postgresql://")) {
+            if (!url.contains("connectTimeout=")) {
+                String separator = url.contains("?") ? "&" : "?";
+                url = url + separator + "connectTimeout=30"; // 30 seconds
+            }
+            if (!url.contains("socketTimeout=")) {
+                url = url + "&socketTimeout=30"; // 30 seconds
+            }
+        }
+        // For ClickHouse
+        else if (url.startsWith("jdbc:clickhouse://")) {
+            if (!url.contains("connect_timeout=")) {
+                String separator = url.contains("?") ? "&" : "?";
+                url = url + separator + "connect_timeout=30000"; // 30 seconds
+            }
+            if (!url.contains("socket_timeout=")) {
+                url = url + "&socket_timeout=30000"; // 30 seconds
+            }
+        }
+
+        return url;
     }
 
     public static void releaseConnection(Connection connection) {
