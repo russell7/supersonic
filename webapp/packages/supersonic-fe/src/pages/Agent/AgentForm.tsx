@@ -36,6 +36,8 @@ const AgentForm: React.FC<Props> = ({ editAgent, onSaveAgent, onCreateToolBtnCli
   >([]);
   const [llmConfigListOptions, setLlmConfigListOptions] = useState<OptionsItem[]>([]);
   const [currentChatModel, setCurrentChatModel] = useState<string>('');
+  const [savedChatModel, setSavedChatModel] = useState<string>(''); // 保存时的场景
+  const [configTransitioning, setConfigTransitioning] = useState(false); // 切换动效状态
   const [defaultChatAppConfig, setDefaultChatAppConfig] = useState<ChatAppConfig>({});
   const [formData, setFormData] = useState<any>({
     enableSearch: true,
@@ -107,7 +109,10 @@ const AgentForm: React.FC<Props> = ({ editAgent, onSaveAgent, onCreateToolBtnCli
         options.splice(0, 0, options.splice(sqlParserIndex, 1)[0]);
       }
       const firstOption = options[0];
-      if (firstOption) {
+      // 优先恢复保存时的场景，否则使用第一个选项
+      if (savedChatModel && options.find((opt) => opt.value === savedChatModel)) {
+        setCurrentChatModel(savedChatModel);
+      } else if (firstOption) {
         setCurrentChatModel(firstOption.value);
       }
       const initChatModelConfig = Object.keys(data).reduce(
@@ -143,6 +148,8 @@ const AgentForm: React.FC<Props> = ({ editAgent, onSaveAgent, onCreateToolBtnCli
   const onOk = async () => {
     const values = await form.validateFields();
     setSaveLoading(true);
+    // 保存当前激活的场景，以便保存后恢复
+    setSavedChatModel(currentChatModel);
     const config = jsonParse(editAgent?.toolConfig, {});
     await onSaveAgent?.({
       id: editAgent?.id,
@@ -283,7 +290,14 @@ const AgentForm: React.FC<Props> = ({ editAgent, onSaveAgent, onCreateToolBtnCli
                       currentChatModel === item.value ? styles.agentChatModelCellActive : ''
                     }`}
                     onClick={() => {
-                      setCurrentChatModel(item.value);
+                      if (currentChatModel !== item.value) {
+                        // 触发切换动效
+                        setConfigTransitioning(true);
+                        setTimeout(() => {
+                          setCurrentChatModel(item.value);
+                          setConfigTransitioning(false);
+                        }, 150);
+                      }
                     }}
                   >
                     <FormItem
@@ -299,7 +313,13 @@ const AgentForm: React.FC<Props> = ({ editAgent, onSaveAgent, onCreateToolBtnCli
                 );
               })}
             </div>
-            <div style={{ width: 900 }}>
+            <div
+              style={{
+                width: 900,
+                opacity: configTransitioning ? 0 : 1,
+                transition: 'opacity 0.15s ease-in-out',
+              }}
+            >
               {modelTypeOptions.map((item) => {
                 return (
                   <div
