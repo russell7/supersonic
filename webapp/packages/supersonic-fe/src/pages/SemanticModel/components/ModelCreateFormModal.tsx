@@ -87,7 +87,7 @@ const ModelCreateFormModal: React.FC<ModelCreateFormModalProps> = (props) => {
   const footer = (
     <>
       <Button onClick={onCancel}>取消</Button>
-      <Button type="primary" loading={saveLoading} onClick={handleConfirm}>
+      <Button type="primary" loading={saveLoading} disabled={saveLoading} onClick={handleConfirm}>
         确定
       </Button>
     </>

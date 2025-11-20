@@ -36,7 +36,7 @@ const ModelBasicForm: React.FC<Props> = ({
     if (modelItem?.id) {
       queryDimensionList();
     }
-  }, [modelItem]);
+  }, [modelItem?.id]);
 
   const queryDimensionList = async () => {
     const { code, data, msg } = await getDimensionList({ modelId: modelItem?.id });

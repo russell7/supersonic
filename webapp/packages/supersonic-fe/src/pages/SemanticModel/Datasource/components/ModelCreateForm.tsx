@@ -512,6 +512,7 @@ const ModelCreateForm: React.FC<CreateFormProps> = ({
           <Button
             type="primary"
             loading={saveLoading}
+            disabled={saveLoading}
             onClick={() => {
               handleNext(true);
             }}
@@ -540,6 +541,7 @@ const ModelCreateForm: React.FC<CreateFormProps> = ({
           <Button
             type="primary"
             loading={saveLoading}
+            disabled={saveLoading}
             onClick={() => {
               handleNext(true);
             }}
