@@ -30,6 +30,9 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ChatWorkflowEngine {
 
+    private static final long WORKFLOW_TIMEOUT_MS = 600000; // 10 minutes timeout
+    private static final int MAX_ITERATIONS = 1000; // prevent infinite loops
+
     private final List<SchemaMapper> schemaMappers = CoreComponentFactory.getSchemaMappers();
     private final List<SemanticParser> semanticParsers = CoreComponentFactory.getSemanticParsers();
     private final List<SemanticCorrector> semanticCorrectors =
@@ -38,7 +41,35 @@ public class ChatWorkflowEngine {
     public void start(ChatWorkflowState initialState, ChatQueryContext queryCtx) {
         ParseResp parseResult = queryCtx.getParseResp();
         queryCtx.setChatWorkflowState(initialState);
+        long startTime = System.currentTimeMillis();
+        int iterations = 0;
+
         while (queryCtx.getChatWorkflowState() != ChatWorkflowState.FINISHED) {
+            // Check for timeout
+            long elapsedTime = System.currentTimeMillis() - startTime;
+            if (elapsedTime > WORKFLOW_TIMEOUT_MS) {
+                log.error("ChatWorkflow timeout after {}ms in state: {}", elapsedTime,
+                        queryCtx.getChatWorkflowState());
+                parseResult.setState(ParseResp.ParseState.FAILED);
+                parseResult.setErrorMsg(String.format(
+                        "Workflow timeout after %d seconds in state: %s",
+                        elapsedTime / 1000, queryCtx.getChatWorkflowState()));
+                queryCtx.setChatWorkflowState(ChatWorkflowState.FINISHED);
+                break;
+            }
+
+            // Check for excessive iterations (infinite loop protection)
+            iterations++;
+            if (iterations > MAX_ITERATIONS) {
+                log.error("ChatWorkflow exceeded max iterations ({}) in state: {}", MAX_ITERATIONS,
+                        queryCtx.getChatWorkflowState());
+                parseResult.setState(ParseResp.ParseState.FAILED);
+                parseResult.setErrorMsg(String.format(
+                        "Workflow exceeded maximum iterations in state: %s",
+                        queryCtx.getChatWorkflowState()));
+                queryCtx.setChatWorkflowState(ChatWorkflowState.FINISHED);
+                break;
+            }
             switch (queryCtx.getChatWorkflowState()) {
                 case MAPPING:
                     performMapping(queryCtx);
