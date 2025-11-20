@@ -44,7 +44,7 @@ const DomainListTree: FC<DomainListProps> = ({
   const [filterValue, setFliterValue] = useState<string>('');
   const [classList, setClassList] = useState<ISemantic.IDomainItem[]>([]);
   const domainModel = useModel('SemanticModel.domainData');
-  const { selectDomainId, domainList } = domainModel;
+  const { selectDomainId, domainList, refreshDomainList } = domainModel;
 
   useEffect(() => {
     setClassList(domainList);
@@ -70,8 +70,8 @@ const DomainListTree: FC<DomainListProps> = ({
     if (res.code === 200) {
       message.success('编辑分类成功');
       setProjectInfoModalVisible(false);
+      await refreshDomainList();
       onTreeDataUpdate?.();
-      window.location.reload();
     } else {
       message.error(res.msg);
     }
@@ -81,15 +81,16 @@ const DomainListTree: FC<DomainListProps> = ({
     if (values.modelType === 'add') {
       const { code, data, msg } = await createDomain(values);
       if (code === 200) {
+        await refreshDomainList();
+        onTreeDataUpdate?.();
+        setProjectInfoModalVisible(false);
         history.push(`/model/domain/${data.id}`);
-        window.location.reload();
       } else {
         message.error(msg);
       }
     } else if (values.modelType === 'edit') {
       await editProject(values);
     }
-    onTreeDataUpdate?.();
     setProjectInfoModalVisible(false);
   };
 
@@ -98,8 +99,8 @@ const DomainListTree: FC<DomainListProps> = ({
     if (res.code === 200) {
       message.success('删除成功');
       setProjectInfoModalVisible(false);
+      await refreshDomainList();
       onTreeDataUpdate?.();
-      window.location.reload();
     } else {
       message.error(res.msg);
     }

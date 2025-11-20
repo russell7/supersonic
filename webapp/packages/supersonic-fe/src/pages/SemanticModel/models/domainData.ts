@@ -1,6 +1,8 @@
 import { ISemantic } from '../data';
 import { useState, useEffect } from 'react';
 import { useModel } from '@umijs/max';
+import { getDomainList } from '../service';
+import { message } from 'antd';
 
 export default function Domain() {
   const [selectDomain, setSelectDomain] = useState<ISemantic.IDomainItem | undefined>(
@@ -24,6 +26,17 @@ export default function Domain() {
     setSelectDataSet(undefined);
   }, [selectDomain]);
 
+  const refreshDomainList = async () => {
+    const { code, data, msg } = await getDomainList();
+    if (code === 200) {
+      setDomainList(data);
+      return data;
+    } else {
+      message.error(msg || '获取分类列表失败');
+    }
+    return [];
+  };
+
   return {
     selectDomain,
     selectDataSet,
@@ -33,5 +46,6 @@ export default function Domain() {
     setSelectDomain,
     setSelectDataSet,
     setDomainList,
+    refreshDomainList,
   };
 }
