@@ -23,7 +23,8 @@ const ModelTable: React.FC<Props> = ({ modelList, disabledEdit = false, onModelC
   const domainModel = useModel('SemanticModel.domainData');
   const modelModel = useModel('SemanticModel.modelData');
   const { selectDomainId } = domainModel;
-  const { modelTableHistoryParams, setModelTableHistoryParams, setSelectModel } = modelModel;
+  const { modelTableHistoryParams, setModelTableHistoryParams, setSelectModel, MrefreshModelList } =
+    modelModel;
 
   const [modelItem, setModelItem] = useState<ISemantic.IModelItem>();
   const [filterParams, setFilterParams] = useState<Record<string, any>>({});
@@ -81,8 +82,8 @@ const ModelTable: React.FC<Props> = ({ modelList, disabledEdit = false, onModelC
       status,
     });
     if (code === 200) {
+      await MrefreshModelList(selectDomainId);
       onModelChange?.();
-      window.location.reload();
       return;
     }
     message.error(msg);
@@ -198,8 +199,8 @@ const ModelTable: React.FC<Props> = ({ modelList, disabledEdit = false, onModelC
               onConfirm={async () => {
                 const { code, msg } = await deleteModel(record.id);
                 if (code === 200) {
+                  await MrefreshModelList(selectDomainId);
                   onModelChange?.();
-                  window.location.reload();
                 } else {
                   message.error(msg);
                 }
@@ -290,11 +291,11 @@ const ModelTable: React.FC<Props> = ({ modelList, disabledEdit = false, onModelC
         <ClassModelTypeModal
           open={createDataSourceModalOpen}
           modelItem={modelItem}
-          onSubmit={() => {
+          onSubmit={async () => {
+            await MrefreshModelList(selectDomainId);
             onModelChange?.();
             setIsEditing(false);
             setCreateDataSourceModalOpen(false);
-            window.location.reload();
           }}
           onCancel={() => {
             setIsEditing(false);
