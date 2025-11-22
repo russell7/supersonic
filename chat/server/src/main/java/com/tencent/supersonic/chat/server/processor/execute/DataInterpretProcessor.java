@@ -31,6 +31,7 @@ import java.util.Objects;
  * DataInterpretProcessor interprets query result to make it more readable to the users.
  */
 public class DataInterpretProcessor implements ExecuteResultProcessor {
+    private static final Logger log = LoggerFactory.getLogger(DataInterpretProcessor.class);
     public static String tip = "AI 回答中...\r\n";
     private static final Logger keyPipelineLog = LoggerFactory.getLogger("keyPipeline");
 
@@ -117,7 +118,7 @@ public class DataInterpretProcessor implements ExecuteResultProcessor {
 
                         @Override
                         public void onError(Throwable error) {
-                            error.printStackTrace();
+                            log.error("Error occurred during data interpretation for queryId: {}", queryId, error);
                             resultCache.remove(queryId);
                         }
                     });

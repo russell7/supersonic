@@ -50,8 +50,8 @@ public class JdbcDataSourceUtils {
         if (database.getUrl().startsWith("jdbc:presto")
                 || database.getUrl().startsWith("jdbc:trino")) {
             if (database.getUrl().toLowerCase().contains("ssl=false")) {
-                try (Connection con = DriverManager.getConnection(urlWithTimeout,
-                        database.getUsername(), null)) {
+                try (Connection con =
+                        DriverManager.getConnection(urlWithTimeout, database.getUsername(), null)) {
                     return con != null;
                 } catch (SQLException e) {
                     log.error("Database connection test failed: {}", e.getMessage());
@@ -72,9 +72,8 @@ public class JdbcDataSourceUtils {
     }
 
     /**
-     * Add connection timeout parameters to JDBC URL if not already present
-     * For MySQL: connectTimeout and socketTimeout
-     * For other databases: may need different parameters
+     * Add connection timeout parameters to JDBC URL if not already present For MySQL:
+     * connectTimeout and socketTimeout For other databases: may need different parameters
      */
     private static String addTimeoutToUrl(String url) {
         if (url == null || url.isEmpty()) {
