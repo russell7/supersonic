@@ -58,7 +58,11 @@ public class LLMSqlParser implements SemanticParser {
         while (currentRetry <= maxRetries) {
             log.info("currentRetryRound:{}, start runText2SQL", currentRetry);
             try {
+                long startTime = System.currentTimeMillis();
                 LLMResp llmResp = requestService.runText2SQL(llmReq);
+                long elapsedTime = System.currentTimeMillis() - startTime;
+                log.info("currentRetryRound:{}, runText2SQL completed in {}ms", currentRetry,
+                        elapsedTime);
                 if (Objects.nonNull(llmResp)) {
                     // deduplicate the S2SQL result list and build parserInfo
                     sqlRespMap = responseService.getDeduplicationSqlResp(currentRetry, llmResp);

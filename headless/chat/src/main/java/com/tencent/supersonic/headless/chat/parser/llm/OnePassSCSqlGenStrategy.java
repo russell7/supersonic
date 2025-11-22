@@ -104,7 +104,12 @@ public class OnePassSCSqlGenStrategy extends SqlGenStrategy {
         // 3.perform multiple self-consistency inferences parallelly
         Map<String, Prompt> output2Prompt = new ConcurrentHashMap<>();
         prompt2Exemplar.keySet().parallelStream().forEach(prompt -> {
+            log.info("Calling LLM with prompt length: {} chars", prompt.text().length());
+            long startTime = System.currentTimeMillis();
             SemanticSql s2Sql = extractor.generateSemanticSql(prompt.toUserMessage().singleText());
+            long elapsedTime = System.currentTimeMillis() - startTime;
+            log.info("LLM response received in {}ms, sql length: {} chars", elapsedTime,
+                    s2Sql.getSql() != null ? s2Sql.getSql().length() : 0);
             output2Prompt.put(s2Sql.getSql(), prompt);
             keyPipelineLog.info("OnePassSCSqlGenStrategy modelReq:\n{} \nmodelResp:\n{}",
                     prompt.text(), s2Sql);

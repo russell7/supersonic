@@ -92,4 +92,10 @@
     <logger name="com.tencent.supersonic" level="INFO" additivity="true">
         <appender-ref ref="serviceLog"/>
     </logger>
+
+    <!-- LangChain4j 日志 -->
+    <logger name="dev.langchain4j" level="DEBUG" additivity="true"/>
+
+    <!-- LLM 解析器日志 -->
+    <logger name="com.tencent.supersonic.headless.chat.parser.llm" level="DEBUG" additivity="true"/>
 </configuration>
