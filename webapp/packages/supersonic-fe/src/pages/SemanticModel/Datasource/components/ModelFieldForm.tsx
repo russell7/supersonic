@@ -243,7 +243,7 @@ const ModelFieldForm: React.FC<Props> = ({
                       handleFieldChange(record, 'isTag', value);
                     }}
                   />
-                  <Tooltip title="如果勾选，代表维度的取值都是一种"标签"，可用作对实体的圈选">
+                  <Tooltip title="如果勾选，代表维度的取值都是一种'标签'，可用作对实体的圈选">
                     <ExclamationCircleOutlined />
                   </Tooltip>
                 </Space>
