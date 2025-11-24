@@ -71,6 +71,13 @@ public class LLMPhysicalSqlCorrector extends BaseSemanticCorrector {
             return;
         }
 
+        // 物理SQL修正器需要等到querySQL生成后才能工作，如果querySQL为null则跳过
+        if (Objects.isNull(semanticParseInfo.getSqlInfo().getQuerySQL())) {
+            log.debug("LLMPhysicalSqlCorrector skipped: querySQL is null, "
+                    + "physical SQL correction should be done after semantic translation");
+            return;
+        }
+
         ChatLanguageModel chatLanguageModel =
                 ModelProvider.getChatModel(chatApp.getChatModelConfig());
         PhysicalSqlExtractor extractor =
