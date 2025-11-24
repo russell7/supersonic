@@ -123,25 +123,49 @@ public class ChatQueryServiceImpl implements ChatQueryService {
 
     @Override
     public QueryResult execute(ChatExecuteReq chatExecuteReq) {
+        log.info("execute started - queryId: {}, parseId: {}, queryText: {}",
+                chatExecuteReq.getQueryId(), chatExecuteReq.getParseId(),
+                chatExecuteReq.getQueryText());
+
         QueryResult queryResult = new QueryResult();
         ExecuteContext executeContext = buildExecuteContext(chatExecuteReq);
+
+        log.info("execute iterating {} executors", chatQueryExecutors.size());
+
         for (ChatQueryExecutor chatQueryExecutor : chatQueryExecutors) {
+            log.info("execute trying executor: {}", chatQueryExecutor.getClass().getSimpleName());
             if (chatQueryExecutor.accept(executeContext)) {
+                log.info("execute executor {} accepted, executing...",
+                        chatQueryExecutor.getClass().getSimpleName());
                 queryResult = chatQueryExecutor.execute(executeContext);
                 if (queryResult != null) {
+                    log.info("execute executor {} returned non-null result, queryState: {}",
+                            chatQueryExecutor.getClass().getSimpleName(),
+                            queryResult.getQueryState());
                     break;
+                } else {
+                    log.warn("execute executor {} returned null result",
+                            chatQueryExecutor.getClass().getSimpleName());
                 }
+            } else {
+                log.info("execute executor {} rejected (accept returned false)",
+                        chatQueryExecutor.getClass().getSimpleName());
             }
         }
 
         executeContext.setResponse(queryResult);
         if (queryResult != null) {
+            log.info("execute processing result with {} processors", executeResultProcessors.size());
             for (ExecuteResultProcessor processor : executeResultProcessors) {
                 if (processor.accept(executeContext)) {
                     processor.process(executeContext);
                 }
             }
             saveQueryResult(chatExecuteReq, queryResult);
+            log.info("execute completed successfully - queryState: {}, errorMsg: [{}]",
+                    queryResult.getQueryState(), queryResult.getErrorMsg());
+        } else {
+            log.warn("execute completed with NULL queryResult");
         }
 
         return queryResult;
@@ -164,13 +188,21 @@ public class ChatQueryServiceImpl implements ChatQueryService {
 
     @Override
     public QueryResult parseAndExecute(ChatParseReq chatParseReq) {
+        log.info("parseAndExecute started - queryText: {}, chatId: {}, agentId: {}",
+                chatParseReq.getQueryText(), chatParseReq.getChatId(), chatParseReq.getAgentId());
+
         ChatParseResp parseResp = parse(chatParseReq);
+
+        log.info("parseAndExecute parse completed - selectedParses count: {}, queryId: {}",
+                parseResp.getSelectedParses() != null ? parseResp.getSelectedParses().size() : 0,
+                parseResp.getQueryId());
+
         if (CollectionUtils.isEmpty(parseResp.getSelectedParses())) {
-            log.debug("chatId:{}, agentId:{}, queryText:{}, parseResp.getSelectedParses() is empty",
-                    chatParseReq.getChatId(), chatParseReq.getAgentId(),
-                    chatParseReq.getQueryText());
+            log.warn("parseAndExecute FAILED: selectedParses is empty - chatId: {}, agentId: {}, queryText: {}",
+                    chatParseReq.getChatId(), chatParseReq.getAgentId(), chatParseReq.getQueryText());
             return null;
         }
+
         ChatExecuteReq executeReq = new ChatExecuteReq();
         executeReq.setQueryId(parseResp.getQueryId());
         executeReq.setParseId(parseResp.getSelectedParses().get(0).getId());
@@ -179,6 +211,10 @@ public class ChatQueryServiceImpl implements ChatQueryService {
         executeReq.setUser(User.getDefaultUser());
         executeReq.setAgentId(chatParseReq.getAgentId());
         executeReq.setSaveAnswer(true);
+
+        log.info("parseAndExecute calling execute - queryId: {}, parseId: {}",
+                executeReq.getQueryId(), executeReq.getParseId());
+
         return execute(executeReq);
     }
 

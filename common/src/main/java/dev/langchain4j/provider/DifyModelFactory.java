@@ -8,9 +8,11 @@ import dev.langchain4j.model.dify.DifyAiChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 public class DifyModelFactory implements ModelFactory, InitializingBean {
     public static final String PROVIDER = "DIFY";
@@ -21,6 +23,10 @@ public class DifyModelFactory implements ModelFactory, InitializingBean {
 
     @Override
     public ChatLanguageModel createChatModel(ChatModelConfig modelConfig) {
+        log.info(
+                "Creating ChatModel - provider: {}, baseUrl: {}, model: {}, timeout: {}s",
+                PROVIDER, modelConfig.getBaseUrl(), modelConfig.getModelName(),
+                modelConfig.getTimeOut());
         return DifyAiChatModel.builder().baseUrl(modelConfig.getBaseUrl())
                 .apiKey(AESEncryptionUtil.aesDecryptECB(modelConfig.getApiKey()))
                 .modelName(modelConfig.getModelName()).timeOut(modelConfig.getTimeOut()).build();

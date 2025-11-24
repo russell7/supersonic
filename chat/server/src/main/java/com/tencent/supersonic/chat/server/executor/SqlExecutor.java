@@ -18,11 +18,13 @@ import com.tencent.supersonic.headless.api.pojo.response.SemanticQueryResp;
 import com.tencent.supersonic.headless.chat.query.llm.s2sql.LLMSqlQuery;
 import com.tencent.supersonic.headless.server.facade.service.SemanticLayerService;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Date;
 import java.util.Objects;
 
+@Slf4j
 public class SqlExecutor implements ChatQueryExecutor {
 
     @Override
@@ -84,6 +86,9 @@ public class SqlExecutor implements ChatQueryExecutor {
         sqlReq.setSqlInfo(parseInfo.getSqlInfo());
         sqlReq.setDataSetId(parseInfo.getDataSetId());
 
+        log.info("SqlExecutor executing query - dataSetId: {}, sql: {}",
+                parseInfo.getDataSetId(), finalSql);
+
         long startTime = System.currentTimeMillis();
         QueryResult queryResult = new QueryResult();
         queryResult.setQueryId(executeContext.getRequest().getQueryId());
@@ -92,16 +97,30 @@ public class SqlExecutor implements ChatQueryExecutor {
         SemanticQueryResp queryResp =
                 semanticLayer.queryByReq(sqlReq, executeContext.getRequest().getUser());
         queryResult.setQueryTimeCost(System.currentTimeMillis() - startTime);
+
+        log.info("SqlExecutor query completed - queryResp is null: {}, timeCost: {}ms",
+                queryResp == null, queryResult.getQueryTimeCost());
+
         if (queryResp != null) {
+            log.info("SqlExecutor queryResp details - resultList size: {}, columns size: {}, errorMsg: [{}]",
+                    queryResp.getResultList() != null ? queryResp.getResultList().size() : 0,
+                    queryResp.getColumns() != null ? queryResp.getColumns().size() : 0,
+                    queryResp.getErrorMsg());
+
             queryResult.setQueryAuthorization(queryResp.getQueryAuthorization());
             queryResult.setQuerySql(finalSql);
             queryResult.setQueryResults(queryResp.getResultList());
             queryResult.setQueryColumns(queryResp.getColumns());
             queryResult.setQueryState(QueryState.SUCCESS);
             queryResult.setErrorMsg(queryResp.getErrorMsg());
+
+            log.info("SqlExecutor set queryResult state to SUCCESS, errorMsg: [{}]",
+                    queryResult.getErrorMsg());
+
             chatCtx.setParseInfo(parseInfo);
             chatContextService.updateContext(chatCtx);
         } else {
+            log.warn("SqlExecutor queryResp is null, setting state to INVALID");
             queryResult.setQueryState(QueryState.INVALID);
         }
 

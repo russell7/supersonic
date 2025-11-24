@@ -7,11 +7,13 @@ import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.ollama.OllamaChatModel;
 import dev.langchain4j.model.ollama.OllamaEmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 
+@Slf4j
 @Service
 public class OllamaModelFactory implements ModelFactory, InitializingBean {
 
@@ -22,6 +24,12 @@ public class OllamaModelFactory implements ModelFactory, InitializingBean {
 
     @Override
     public ChatLanguageModel createChatModel(ChatModelConfig modelConfig) {
+        log.info(
+                "Creating ChatModel - provider: {}, baseUrl: {}, model: {}, timeout: {}s, temperature: {}, maxRetries: {}, logRequests: {}, logResponses: {}",
+                PROVIDER, modelConfig.getBaseUrl(), modelConfig.getModelName(),
+                modelConfig.getTimeOut(), modelConfig.getTemperature(),
+                modelConfig.getMaxRetries(), modelConfig.getLogRequests(),
+                modelConfig.getLogResponses());
         return OllamaChatModel.builder().baseUrl(modelConfig.getBaseUrl())
                 .modelName(modelConfig.getModelName()).temperature(modelConfig.getTemperature())
                 .timeout(Duration.ofSeconds(modelConfig.getTimeOut())).topP(modelConfig.getTopP())

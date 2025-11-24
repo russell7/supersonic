@@ -1,4 +1,12 @@
-prefer-workspace-packages: true
 packages:
-  - 'packages/*'
-  - 'apps/*'
+  - packages/*
+  - apps/*
+
+onlyBuiltDependencies:
+  - core-js
+  - core-js-pure
+  - es5-ext
+  - esbuild
+  - puppeteer-core
+
+prefer-workspace-packages: true

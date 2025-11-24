@@ -245,6 +245,16 @@ public class OpenAiChatModel implements ChatLanguageModel, TokenCountEstimator {
                 error = e;
             }
 
+            // 记录超时或其他错误时的调用参数（此时所有重试均已失败）
+            log.error("LLM call FINAL FAILURE after {} retries - baseUrl: {}, model: {}, temperature: {}, "
+                    + "messagesCount: {}, error: {}",
+                    maxRetries, baseUrl, modelName, temperature,
+                    messages != null ? messages.size() : 0, e.getMessage());
+            if (messages != null && !messages.isEmpty()) {
+                log.error("LLM call FINAL FAILURE - first message preview: {}",
+                        truncateMessage(messages.get(0).toString(), 500));
+            }
+
             ChatModelErrorContext errorContext =
                     new ChatModelErrorContext(error, modelListenerRequest, null, attributes);
 
@@ -275,6 +285,16 @@ public class OpenAiChatModel implements ChatLanguageModel, TokenCountEstimator {
             return factory.get();
         }
         return new OpenAiChatModelBuilder();
+    }
+
+    private static String truncateMessage(String message, int maxLength) {
+        if (message == null) {
+            return null;
+        }
+        if (message.length() <= maxLength) {
+            return message;
+        }
+        return message.substring(0, maxLength) + "... [truncated, total length: " + message.length() + "]";
     }
 
     public static class OpenAiChatModelBuilder {
