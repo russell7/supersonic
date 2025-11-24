@@ -6,6 +6,7 @@ import com.tencent.supersonic.chat.server.memory.MemoryReviewTask;
 import com.tencent.supersonic.common.pojo.ChatApp;
 import com.tencent.supersonic.common.pojo.RecordInfo;
 import com.tencent.supersonic.common.pojo.User;
+import com.tencent.supersonic.common.pojo.enums.Text2SQLType;
 import lombok.Data;
 import org.springframework.util.CollectionUtils;
 
@@ -41,6 +42,7 @@ public class Agent extends RecordInfo {
     private List<String> adminOrgs = Lists.newArrayList();
     private List<String> viewOrgs = Lists.newArrayList();
     private Integer isOpen = 0;
+    private Text2SQLType text2SQLType = Text2SQLType.LLM_OR_RULE;
 
     public List<String> getTools(AgentToolType type) {
         Map<String, Object> map = JSONObject.parseObject(toolConfig, Map.class);

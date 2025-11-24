@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS s2_agent (
     admin_org varchar(3000) DEFAULT NULL,
     is_open smallint DEFAULT NULL,
     viewer varchar(3000) DEFAULT NULL,
-    view_org varchar(3000) DEFAULT NULL
+    view_org varchar(3000) DEFAULT NULL,
+    text2sql_type varchar(50) DEFAULT 'LLM_OR_RULE'
 );
 
 CREATE TABLE IF NOT EXISTS s2_auth_groups (

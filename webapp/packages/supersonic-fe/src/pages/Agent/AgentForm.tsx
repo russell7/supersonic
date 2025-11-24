@@ -1,4 +1,4 @@
-import { Form, Input, Button, Switch, Tabs, Select, message, Space, Tooltip } from 'antd';
+import { Form, Input, Button, Switch, Tabs, Select, message, Space, Tooltip, Radio } from 'antd';
 import MainTitleMark from '@/components/MainTitleMark';
 import { AgentType, ChatAppConfig } from './type';
 import { useEffect, useState } from 'react';
@@ -41,6 +41,7 @@ const AgentForm: React.FC<Props> = ({ editAgent, onSaveAgent, onCreateToolBtnCli
   const [defaultChatAppConfig, setDefaultChatAppConfig] = useState<ChatAppConfig>({});
   const [formData, setFormData] = useState<any>({
     enableSearch: true,
+    text2SQLType: 'LLM_OR_RULE',
     modelConfig: {
       timeOut: 60,
       provider: 'OPEN_AI',
@@ -220,6 +221,23 @@ const AgentForm: React.FC<Props> = ({ editAgent, onSaveAgent, onCreateToolBtnCli
             htmlFor=""
           >
             <Switch />
+          </FormItem>
+          <FormItem
+            name="text2SQLType"
+            label="Text2SQL策略"
+            tooltip={
+              <>
+                <div>仅LLM: 仅使用大模型解析，失败直接报错（适合复杂查询）</div>
+                <div>LLM+规则降级: 大模型优先，失败后降级到规则（推荐）</div>
+                <div>仅规则: 仅使用规则解析，不调用大模型（适合简单查询）</div>
+              </>
+            }
+          >
+            <Radio.Group>
+              <Radio value="LLM_ONLY">仅LLM</Radio>
+              <Radio value="LLM_OR_RULE">LLM+规则降级</Radio>
+              <Radio value="ONLY_RULE">仅规则</Radio>
+            </Radio.Group>
           </FormItem>
           <FormItem
             name="admins"

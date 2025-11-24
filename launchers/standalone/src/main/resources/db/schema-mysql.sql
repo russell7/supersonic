@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS `s2_agent` (
     `is_open` tinyint DEFAULT NULL COMMENT '是否公开',
     `viewer` varchar(1000) DEFAULT NULL COMMENT '可用用户',
     `view_org` varchar(1000) DEFAULT NULL COMMENT '可用组织',
+    `text2sql_type` varchar(50) DEFAULT 'LLM_OR_RULE' COMMENT 'Text2SQL策略类型',
     PRIMARY KEY (`id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

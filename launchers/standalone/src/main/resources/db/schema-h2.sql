@@ -385,6 +385,7 @@ CREATE TABLE IF NOT EXISTS s2_agent
     `is_open` TINYINT DEFAULT NULL  , -- whether public
     `viewer` varchar(3000) DEFAULT NULL  , -- available users
     `view_org` varchar(3000) DEFAULT NULL  , -- available organization
+    `text2sql_type` varchar(50) DEFAULT 'LLM_OR_RULE' , -- Text2SQL strategy type
     PRIMARY KEY (`id`)
 ); COMMENT ON TABLE s2_agent IS 'agent information table';
 

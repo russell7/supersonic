@@ -421,3 +421,6 @@ ALTER TABLE s2_database add column is_open tinyint DEFAULT NULL COMMENT '是否�
 
 --20250321
 ALTER TABLE s2_user add column last_login datetime DEFAULT NULL;
+
+--20250124
+ALTER TABLE s2_agent add column `text2sql_type` varchar(50) DEFAULT 'LLM_OR_RULE' COMMENT 'Text2SQL策略类型';

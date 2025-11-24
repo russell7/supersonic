@@ -50,4 +50,6 @@ public class AgentDO {
     private String viewOrg;
 
     private Integer isOpen;
+
+    private String text2sqlType;
 }

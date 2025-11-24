@@ -16,6 +16,7 @@ import com.tencent.supersonic.common.config.ChatModel;
 import com.tencent.supersonic.common.pojo.ChatApp;
 import com.tencent.supersonic.common.pojo.User;
 import com.tencent.supersonic.common.pojo.enums.AuthType;
+import com.tencent.supersonic.common.pojo.enums.Text2SQLType;
 import com.tencent.supersonic.common.service.ChatModelService;
 import com.tencent.supersonic.common.util.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -175,6 +176,14 @@ public class AgentServiceImpl extends ServiceImpl<AgentDOMapper, AgentDO> implem
         agent.setAdminOrgs(JsonUtil.toList(agentDO.getAdminOrg(), String.class));
         agent.setViewOrgs(JsonUtil.toList(agentDO.getViewOrg(), String.class));
         agent.setIsOpen(agentDO.getIsOpen());
+        // Convert text2SQLType from String to Enum
+        if (agentDO.getText2sqlType() != null) {
+            try {
+                agent.setText2SQLType(Text2SQLType.valueOf(agentDO.getText2sqlType()));
+            } catch (IllegalArgumentException e) {
+                agent.setText2SQLType(Text2SQLType.LLM_OR_RULE);
+            }
+        }
         return agent;
     }
 
@@ -190,6 +199,10 @@ public class AgentServiceImpl extends ServiceImpl<AgentDOMapper, AgentDO> implem
         agentDO.setAdminOrg(JsonUtil.toString(agent.getAdminOrgs()));
         agentDO.setViewOrg(JsonUtil.toString(agent.getViewOrgs()));
         agentDO.setIsOpen(agent.getIsOpen());
+        // Convert text2SQLType from Enum to String
+        if (agent.getText2SQLType() != null) {
+            agentDO.setText2sqlType(agent.getText2SQLType().name());
+        }
         if (agentDO.getStatus() == null) {
             agentDO.setStatus(1);
         }

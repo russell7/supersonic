@@ -16,8 +16,21 @@ public class QueryReqConverter {
     public static QueryNLReq buildQueryNLReq(ParseContext parseContext) {
         QueryNLReq queryNLReq = new QueryNLReq();
         BeanMapper.mapper(parseContext.getRequest(), queryNLReq);
-        queryNLReq.setText2SQLType(
-                parseContext.enableLLM() ? Text2SQLType.LLM_OR_RULE : Text2SQLType.ONLY_RULE);
+
+        // Priority order for text2SQLType:
+        // 1. Explicitly specified in request
+        // 2. Agent's configured text2SQLType
+        // 3. Default logic based on enableLLM
+        Text2SQLType text2SQLType = parseContext.getRequest().getText2SQLType();
+        if (text2SQLType == null && parseContext.getAgent() != null) {
+            text2SQLType = parseContext.getAgent().getText2SQLType();
+        }
+        if (text2SQLType == null) {
+            text2SQLType =
+                    parseContext.enableLLM() ? Text2SQLType.LLM_OR_RULE : Text2SQLType.ONLY_RULE;
+        }
+        queryNLReq.setText2SQLType(text2SQLType);
+
         queryNLReq.setDataSetIds(getDataSetIds(parseContext));
         queryNLReq.setChatAppConfig(parseContext.getAgent().getChatAppConfig());
         queryNLReq.setSelectedParseInfo(parseContext.getRequest().getSelectedParse());

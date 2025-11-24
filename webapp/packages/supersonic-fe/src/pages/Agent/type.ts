@@ -94,6 +94,7 @@ export type AgentType = {
   status?: 0 | 1;
   enableSearch?: 0 | 1;
   enableFeedback?: 0 | 1;
+  text2SQLType?: 'LLM_ONLY' | 'LLM_OR_RULE' | 'ONLY_RULE';
   toolConfig?: string;
   chatAppConfig: ChatAppConfig;
   multiTurnConfig?: MultiTurnConfig;

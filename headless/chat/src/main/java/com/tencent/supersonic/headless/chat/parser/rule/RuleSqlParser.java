@@ -24,6 +24,10 @@ public class RuleSqlParser implements SemanticParser {
 
     @Override
     public void parse(ChatQueryContext chatQueryContext) {
+        // Skip rule-based parsing if not enabled
+        if (!chatQueryContext.getRequest().getText2SQLType().enableRule()) {
+            return;
+        }
         if (!chatQueryContext.getCandidateQueries().isEmpty()) {
             return;
         }
