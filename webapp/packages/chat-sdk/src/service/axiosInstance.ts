@@ -43,6 +43,18 @@ axiosInstance.interceptors.response.use(
         contextpath?.substring(0, contextpath?.indexOf('&')) +
         `&redirect_uri=${encodeURIComponent(`http://${win.location.host}`)}`;
     }
+
+    // 处理业务层 code 403（认证失败）
+    const data = response.data;
+    if (data && Number(data.code) === 403) {
+      let win: any = window;
+      while (win !== win.top) {
+        win = win.top;
+      }
+      win.location.href = '/login';
+      return Promise.reject(new Error(data.message || 'authentication failed'));
+    }
+
     return response.data;
   },
   (error) => {
