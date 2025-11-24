@@ -195,11 +195,11 @@ export const genneratorFormItemList = (itemList: ConfigParametersItem[]) => {
             key={name}
             valuePropName="checked"
             getValueFromEvent={(value) => {
-              return value === true ? 'true' : 'false';
+              return value === true;
             }}
             getValueProps={(value) => {
               return {
-                checked: value === 'true',
+                checked: value === true || value === 'true',
               };
             }}
           >
