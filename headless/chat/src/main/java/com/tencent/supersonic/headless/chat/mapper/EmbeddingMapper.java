@@ -95,7 +95,7 @@ public class EmbeddingMapper extends BaseMapper {
                     SchemaElementMatch dimensionMatch = SchemaElementMatch.builder()
                             .element(dimension).frequency(BaseWordBuilder.DEFAULT_FREQUENCY)
                             .word(matchResult.getDetectWord()) // Keep MODEL's detectWord
-                            .similarity(1.0) // High similarity since it's from MODEL expansion
+                            .similarity(matchResult.getSimilarity())
                             .detectWord(matchResult.getDetectWord()) // Keep MODEL's detectWord
                             .build();
                     // Mark as LLM matched to bypass MapFilter rules - THIS IS THE KEY!
