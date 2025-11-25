@@ -3,6 +3,7 @@ package com.tencent.supersonic.chat.server.pojo;
 import com.tencent.supersonic.chat.api.pojo.request.ChatParseReq;
 import com.tencent.supersonic.chat.api.pojo.response.ChatParseResp;
 import com.tencent.supersonic.chat.server.agent.Agent;
+import com.tencent.supersonic.common.pojo.enums.Text2SQLType;
 import lombok.Data;
 
 import java.util.Objects;
@@ -33,7 +34,19 @@ public class ParseContext {
     }
 
     public boolean needLLMParse() {
-        return enableLLM() && (Objects.nonNull(request.getSelectedParse())
-                || !response.getSelectedParses().isEmpty());
+        if (!enableLLM()) {
+            return false;
+        }
+
+        // LLM_ONLY mode: Always run LLM parsing independently
+        boolean isLLMOnly = agent != null && agent.getText2SQLType() != null
+                && agent.getText2SQLType() == Text2SQLType.LLM_ONLY;
+
+        // LLM_OR_RULE mode: Run LLM parsing only if we have rule-based results to refine
+        boolean hasRuleBasedResults = Objects.nonNull(request.getSelectedParse())
+                || !response.getSelectedParses().isEmpty();
+
+        // Parallel conditions: LLM_ONLY OR (LLM_OR_RULE with results)
+        return isLLMOnly || hasRuleBasedResults;
     }
 }

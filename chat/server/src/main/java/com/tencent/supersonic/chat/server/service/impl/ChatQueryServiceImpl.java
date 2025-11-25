@@ -155,7 +155,8 @@ public class ChatQueryServiceImpl implements ChatQueryService {
 
         executeContext.setResponse(queryResult);
         if (queryResult != null) {
-            log.info("execute processing result with {} processors", executeResultProcessors.size());
+            log.info("execute processing result with {} processors",
+                    executeResultProcessors.size());
             for (ExecuteResultProcessor processor : executeResultProcessors) {
                 if (processor.accept(executeContext)) {
                     processor.process(executeContext);
@@ -198,8 +199,10 @@ public class ChatQueryServiceImpl implements ChatQueryService {
                 parseResp.getQueryId());
 
         if (CollectionUtils.isEmpty(parseResp.getSelectedParses())) {
-            log.warn("parseAndExecute FAILED: selectedParses is empty - chatId: {}, agentId: {}, queryText: {}",
-                    chatParseReq.getChatId(), chatParseReq.getAgentId(), chatParseReq.getQueryText());
+            log.warn(
+                    "parseAndExecute FAILED: selectedParses is empty - chatId: {}, agentId: {}, queryText: {}",
+                    chatParseReq.getChatId(), chatParseReq.getAgentId(),
+                    chatParseReq.getQueryText());
             return null;
         }
 

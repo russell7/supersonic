@@ -14,6 +14,7 @@ import com.tencent.supersonic.headless.api.pojo.request.DimensionValueReq;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** query controller */
+@Slf4j
 @RestController
 @RequestMapping({"/api/chat/query", "/openapi/chat/query"})
 public class ChatQueryController {
@@ -62,11 +64,20 @@ public class ChatQueryController {
     @PostMapping("/")
     public Object query(@RequestBody ChatParseReq chatParseReq, HttpServletRequest request,
             HttpServletResponse response) throws Exception {
+        log.info("query endpoint called - queryText: {}, chatId: {}, agentId: {}",
+                chatParseReq.getQueryText(), chatParseReq.getChatId(), chatParseReq.getAgentId());
         User user = UserHolder.findUser(request, response);
         chatParseReq.setUser(user);
         ChatParseResp parseResp = chatQueryService.parse(chatParseReq);
 
+        log.info("query after parse - state: {}, selectedParses size: {}, errorMsg: [{}]",
+                parseResp.getState(),
+                parseResp.getSelectedParses() != null ? parseResp.getSelectedParses().size()
+                        : "null",
+                parseResp.getErrorMsg());
+
         if (CollectionUtils.isEmpty(parseResp.getSelectedParses())) {
+            log.warn("query FAILED - selectedParses is empty!");
             throw new InvalidArgumentException("parser error,no selectedParses");
         }
         SemanticParseInfo semanticParseInfo = parseResp.getSelectedParses().get(0);
@@ -74,6 +85,8 @@ public class ChatQueryController {
         BeanUtils.copyProperties(chatParseReq, chatExecuteReq);
         chatExecuteReq.setQueryId(parseResp.getQueryId());
         chatExecuteReq.setParseId(semanticParseInfo.getId());
+        log.info("query calling execute - queryId: {}, parseId: {}", chatExecuteReq.getQueryId(),
+                chatExecuteReq.getParseId());
         return chatQueryService.execute(chatExecuteReq);
     }
 

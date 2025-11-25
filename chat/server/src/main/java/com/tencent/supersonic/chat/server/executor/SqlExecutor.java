@@ -86,8 +86,8 @@ public class SqlExecutor implements ChatQueryExecutor {
         sqlReq.setSqlInfo(parseInfo.getSqlInfo());
         sqlReq.setDataSetId(parseInfo.getDataSetId());
 
-        log.info("SqlExecutor executing query - dataSetId: {}, sql: {}",
-                parseInfo.getDataSetId(), finalSql);
+        log.info("SqlExecutor executing query - dataSetId: {}, sql: {}", parseInfo.getDataSetId(),
+                finalSql);
 
         long startTime = System.currentTimeMillis();
         QueryResult queryResult = new QueryResult();
@@ -102,7 +102,8 @@ public class SqlExecutor implements ChatQueryExecutor {
                 queryResp == null, queryResult.getQueryTimeCost());
 
         if (queryResp != null) {
-            log.info("SqlExecutor queryResp details - resultList size: {}, columns size: {}, errorMsg: [{}]",
+            log.info(
+                    "SqlExecutor queryResp details - resultList size: {}, columns size: {}, errorMsg: [{}]",
                     queryResp.getResultList() != null ? queryResp.getResultList().size() : 0,
                     queryResp.getColumns() != null ? queryResp.getColumns().size() : 0,
                     queryResp.getErrorMsg());

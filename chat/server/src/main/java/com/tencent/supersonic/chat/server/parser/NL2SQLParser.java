@@ -58,31 +58,24 @@ public class NL2SQLParser implements ChatQueryParser {
             + "#Role: You are a data product manager experienced in data requirements."
             + "#Task: Your will be provided with current and history questions asked by a user, "
             + "along with their mapped schema elements(metric, dimension and value), "
-            + "please try understanding the semantics and rewrite a question."
-            + "#Rules:"
+            + "please try understanding the semantics and rewrite a question." + "#Rules:"
             + "1.ALWAYS keep relevant entities, metrics, dimensions, values and date ranges."
             + "2.ALWAYS preserve LIMIT, TOP-N, ORDER BY constraints from history SQL."
             + "3.If history SQL has WHERE conditions and current question adds new conditions, combine them with AND."
             + "4.If current question uses words like '其中'(among them), '这些'(these), '它们'(they), "
             + "it refers to filtering within history results. In this case, explicitly mention 'IN TOP N' or 'WITH LIMIT N' in the rewritten question."
             + "5.If history SQL has LIMIT clause, make sure the rewritten question explicitly includes this constraint."
-            + "6.ONLY respond with the rewritten question."
-            + "#Examples:"
-            + "Example 1:"
+            + "6.ONLY respond with the rewritten question." + "#Examples:" + "Example 1:"
             + "  History Question: 最先登记的观众有哪些"
             + "  History SQL: SELECT audience_name FROM visitor ORDER BY register_date LIMIT 10"
-            + "  Current Question: 其中省份是北京的有哪些"
-            + "  Rewritten Question: 在前10个最先登记的观众中，省份是北京的有哪些"
-            + "Example 2:"
-            + "  History Question: 销售额最高的5个商品"
+            + "  Current Question: 其中省份是北京的有哪些" + "  Rewritten Question: 在前10个最先登记的观众中，省份是北京的有哪些"
+            + "Example 2:" + "  History Question: 销售额最高的5个商品"
             + "  History SQL: SELECT product_name, sales FROM products ORDER BY sales DESC LIMIT 5"
-            + "  Current Question: 这些商品的库存情况"
-            + "  Rewritten Question: 销售额最高的前5个商品的库存情况"
+            + "  Current Question: 这些商品的库存情况" + "  Rewritten Question: 销售额最高的前5个商品的库存情况"
             + "#Current Question: {{current_question}}"
             + "#Current Mapped Schema: {{current_schema}}"
             + "#History Question: {{history_question}}"
-            + "#History Mapped Schema: {{history_schema}}"
-            + "#History SQL: {{history_sql}}"
+            + "#History Mapped Schema: {{history_schema}}" + "#History SQL: {{history_sql}}"
             + "#Rewritten Question: ";
 
     public NL2SQLParser() {
@@ -101,63 +94,92 @@ public class NL2SQLParser implements ChatQueryParser {
         // first go with rule-based parsers unless the user has already selected one parse.
         if (Objects.isNull(parseContext.getRequest().getSelectedParse())) {
             QueryNLReq queryNLReq = QueryReqConverter.buildQueryNLReq(parseContext);
-            queryNLReq.setText2SQLType(Text2SQLType.ONLY_RULE);
-            if (parseContext.enableLLM()) {
-                queryNLReq.setText2SQLType(Text2SQLType.NONE);
-            }
+            // Respect Agent's text2SQLType configuration for rule-based parsing
+            Text2SQLType agentText2SQLType = queryNLReq.getText2SQLType();
 
-            // for every requested dataSet, recursively invoke rule-based parser with different
-            // mapModes
-            Set<Long> requestedDatasets = queryNLReq.getDataSetIds();
-            List<SemanticParseInfo> candidateParses = Lists.newArrayList();
-            StringBuilder errMsg = new StringBuilder();
-            for (Long datasetId : requestedDatasets) {
-                queryNLReq.setDataSetIds(Collections.singleton(datasetId));
-                ChatParseResp parseResp = new ChatParseResp(parseContext.getRequest().getQueryId());
-                for (MapModeEnum mode : Lists.newArrayList(MapModeEnum.STRICT,
-                        MapModeEnum.MODERATE)) {
-                    queryNLReq.setMapModeEnum(mode);
-                    doParse(queryNLReq, parseResp);
+            // Skip rule-based parsing entirely for LLM_ONLY mode
+            if (agentText2SQLType != null && agentText2SQLType != Text2SQLType.LLM_ONLY) {
+                if (agentText2SQLType == Text2SQLType.LLM_OR_RULE) {
+                    // Execute rule-based parsing for LLM_OR_RULE mode
+                    queryNLReq.setText2SQLType(Text2SQLType.ONLY_RULE);
                 }
+                // For ONLY_RULE and NONE, keep the original setting
 
-                if (parseResp.getSelectedParses().isEmpty() && candidateParses.isEmpty()) {
-                    queryNLReq.setMapModeEnum(MapModeEnum.LOOSE);
-                    doParse(queryNLReq, parseResp);
-                }
+                // for every requested dataSet, recursively invoke rule-based parser with different
+                // mapModes
+                Set<Long> requestedDatasets = queryNLReq.getDataSetIds();
+                List<SemanticParseInfo> candidateParses = Lists.newArrayList();
+                StringBuilder errMsg = new StringBuilder();
+                for (Long datasetId : requestedDatasets) {
+                    queryNLReq.setDataSetIds(Collections.singleton(datasetId));
+                    ChatParseResp parseResp =
+                            new ChatParseResp(parseContext.getRequest().getQueryId());
+                    for (MapModeEnum mode : Lists.newArrayList(MapModeEnum.STRICT,
+                            MapModeEnum.MODERATE)) {
+                        queryNLReq.setMapModeEnum(mode);
+                        doParse(queryNLReq, parseResp);
+                    }
 
-                if (parseResp.getSelectedParses().isEmpty()) {
-                    errMsg.append(parseResp.getErrorMsg());
-                    continue;
+                    if (parseResp.getSelectedParses().isEmpty() && candidateParses.isEmpty()) {
+                        queryNLReq.setMapModeEnum(MapModeEnum.LOOSE);
+                        doParse(queryNLReq, parseResp);
+                    }
+
+                    if (parseResp.getSelectedParses().isEmpty()) {
+                        errMsg.append(parseResp.getErrorMsg());
+                        continue;
+                    }
+                    // for one dataset select the top 1 parse after sorting
+                    SemanticParseInfo.sort(parseResp.getSelectedParses());
+                    candidateParses.add(parseResp.getSelectedParses().get(0));
                 }
-                // for one dataset select the top 1 parse after sorting
-                SemanticParseInfo.sort(parseResp.getSelectedParses());
-                candidateParses.add(parseResp.getSelectedParses().get(0));
-            }
-            ParserConfig parserConfig = ContextUtils.getBean(ParserConfig.class);
-            int parserShowCount =
-                    Integer.parseInt(parserConfig.getParameterValue(PARSER_SHOW_COUNT));
-            SemanticParseInfo.sort(candidateParses);
-            parseContext.getResponse().setSelectedParses(
-                    candidateParses.subList(0, Math.min(parserShowCount, candidateParses.size())));
-            if (parseContext.getResponse().getSelectedParses().isEmpty()) {
-                parseContext.getResponse().setState(ParseResp.ParseState.FAILED);
-                parseContext.getResponse().setErrorMsg(errMsg.toString());
+                ParserConfig parserConfig = ContextUtils.getBean(ParserConfig.class);
+                int parserShowCount =
+                        Integer.parseInt(parserConfig.getParameterValue(PARSER_SHOW_COUNT));
+                SemanticParseInfo.sort(candidateParses);
+                parseContext.getResponse().setSelectedParses(candidateParses.subList(0,
+                        Math.min(parserShowCount, candidateParses.size())));
+                if (parseContext.getResponse().getSelectedParses().isEmpty()) {
+                    parseContext.getResponse().setState(ParseResp.ParseState.FAILED);
+                    parseContext.getResponse().setErrorMsg(errMsg.toString());
+                }
             }
         }
 
         // next go with llm-based parsers unless LLM is disabled or use feedback is needed.
+        log.info("==================== Before LLM Parse Check ====================");
+        log.info("needLLMParse: {}, needFeedback: {}", parseContext.needLLMParse(),
+                parseContext.needFeedback());
         if (parseContext.needLLMParse() && !parseContext.needFeedback()) {
-            // either the user or the system selects one parse from the candidate parses.
-            if (Objects.isNull(parseContext.getRequest().getSelectedParse())
-                    && parseContext.getResponse().getSelectedParses().isEmpty()) {
+            log.info("==================== Entering LLM Parse Block ====================");
+            QueryNLReq queryNLReq = QueryReqConverter.buildQueryNLReq(parseContext);
+
+            // Check if we have rule-based results to refine
+            boolean hasRuleBasedResults =
+                    Objects.nonNull(parseContext.getRequest().getSelectedParse())
+                            || !parseContext.getResponse().getSelectedParses().isEmpty();
+
+            // LLM_ONLY mode: LLM parses independently without rule-based results
+            // LLM_OR_RULE mode: LLM refines rule-based results (requires rule results)
+            // ONLY_RULE mode: LLM disabled (won't reach here)
+            Text2SQLType text2SQLType = queryNLReq.getText2SQLType();
+            boolean isLLMOnly = Text2SQLType.LLM_ONLY.equals(text2SQLType);
+
+            if (!isLLMOnly && !hasRuleBasedResults) {
+                // LLM_OR_RULE mode requires rule-based results to refine
                 return;
             }
 
-            QueryNLReq queryNLReq = QueryReqConverter.buildQueryNLReq(parseContext);
-            queryNLReq.setText2SQLType(Text2SQLType.LLM_OR_RULE);
+            // Keep Agent's original text2SQLType configuration, don't override
             SemanticParseInfo userSelectParse = parseContext.getRequest().getSelectedParse();
-            queryNLReq.setSelectedParseInfo(Objects.nonNull(userSelectParse) ? userSelectParse
-                    : parseContext.getResponse().getSelectedParses().get(0));
+            if (Objects.nonNull(userSelectParse)) {
+                queryNLReq.setSelectedParseInfo(userSelectParse);
+            } else if (!parseContext.getResponse().getSelectedParses().isEmpty()) {
+                queryNLReq.setSelectedParseInfo(
+                        parseContext.getResponse().getSelectedParses().get(0));
+            }
+            // For LLM_ONLY mode, selectedParseInfo can be null - LLM will parse independently
+
             parseContext.setResponse(new ChatParseResp(parseContext.getResponse().getQueryId()));
 
             rewriteMultiTurn(parseContext, queryNLReq);
@@ -176,8 +198,15 @@ public class NL2SQLParser implements ChatQueryParser {
     private void doParse(QueryNLReq req, ChatParseResp resp) {
         ChatLayerService chatLayerService = ContextUtils.getBean(ChatLayerService.class);
         ParseResp parseResp = chatLayerService.parse(req);
+        log.info("doParse - parseResp state: {}, selectedParses size: {}, errorMsg: [{}]",
+                parseResp.getState(),
+                parseResp.getSelectedParses() != null ? parseResp.getSelectedParses().size()
+                        : "null",
+                parseResp.getErrorMsg());
         if (parseResp.getState().equals(ParseResp.ParseState.COMPLETED)) {
             resp.getSelectedParses().addAll(parseResp.getSelectedParses());
+            log.info("doParse - added {} parses to response, response now has {} parses",
+                    parseResp.getSelectedParses().size(), resp.getSelectedParses().size());
         }
         resp.setState(parseResp.getState());
         resp.setParseTimeCost(parseResp.getParseTimeCost());
@@ -268,6 +297,8 @@ public class NL2SQLParser implements ChatQueryParser {
     }
 
     private void addDynamicExemplars(ParseContext parseContext, QueryNLReq queryNLReq) {
+        log.info("==================== addDynamicExemplars() CALLED ====================");
+        log.info("QueryText: {}", queryNLReq.getQueryText());
         ExemplarServiceImpl exemplarManager = ContextUtils.getBean(ExemplarServiceImpl.class);
         EmbeddingConfig embeddingConfig = ContextUtils.getBean(EmbeddingConfig.class);
         String memoryCollectionName =
@@ -278,6 +309,21 @@ public class NL2SQLParser implements ChatQueryParser {
         List<Text2SQLExemplar> exemplars = exemplarManager.recallExemplars(memoryCollectionName,
                 queryNLReq.getQueryText(), exemplarRecallNumber);
         queryNLReq.getDynamicExemplars().addAll(exemplars);
+
+        // Log exemplar recall details
+        log.info("==================== Exemplar Recall Summary ====================");
+        log.info("Query: {}", queryNLReq.getQueryText());
+        log.info("Recalled {} exemplars from collection: {}", exemplars.size(),
+                memoryCollectionName);
+        if (!exemplars.isEmpty()) {
+            exemplars.forEach(ex -> log.info("  - Question: [{}], Similarity: {}", ex.getQuestion(),
+                    String.format("%.4f", ex.getSimilarity())));
+        } else {
+            log.info(
+                    "  No exemplars recalled (vector DB may be empty or no similar examples found)");
+        }
+        log.info("================================================================");
+
         parseContext.getResponse().setUsedExemplars(exemplars);
     }
 }

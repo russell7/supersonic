@@ -118,7 +118,8 @@ public class DataInterpretProcessor implements ExecuteResultProcessor {
 
                         @Override
                         public void onError(Throwable error) {
-                            log.error("Error occurred during data interpretation for queryId: {}", queryId, error);
+                            log.error("Error occurred during data interpretation for queryId: {}",
+                                    queryId, error);
                             resultCache.remove(queryId);
                         }
                     });
