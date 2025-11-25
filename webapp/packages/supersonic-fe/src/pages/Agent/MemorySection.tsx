@@ -148,7 +148,7 @@ const MemorySection = ({ agentId }: Props) => {
       width: 120,
       sorter: true,
       tooltip:
-        '若启用，将会把这条记录加入到向量库中作为样例召回供大模型参考以及作为相似问题推荐给用户',
+        '若启用，将作为SQL生成示例供大模型学习参考（Few-Shot学习），指导如何将类似问题转换为正确的SQL，并作为相似问题推荐给用户',
       valueEnum: {
         [StatusEnum.PENDING]: { text: '待定' },
         [StatusEnum.ENABLED]: {
