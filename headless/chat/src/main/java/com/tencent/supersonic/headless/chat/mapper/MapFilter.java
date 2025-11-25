@@ -109,9 +109,16 @@ public class MapFilter {
     }
 
     public static void filterByExactMatch(List<SchemaElementMatch> matches) {
+        // Separate LLM-matched elements (should not be merged)
+        List<SchemaElementMatch> llmMatched = matches.stream()
+                .filter(SchemaElementMatch::isLlmMatched).collect(Collectors.toList());
+
+        List<SchemaElementMatch> nonLlmMatched = matches.stream()
+                .filter(match -> !match.isLlmMatched()).collect(Collectors.toList());
+
         // Group by detectWord
-        Map<String, List<SchemaElementMatch>> groupedByDetectWord =
-                matches.stream().collect(Collectors.groupingBy(SchemaElementMatch::getDetectWord));
+        Map<String, List<SchemaElementMatch>> groupedByDetectWord = nonLlmMatched.stream()
+                .collect(Collectors.groupingBy(SchemaElementMatch::getDetectWord));
 
         List<SchemaElementMatch> result = new ArrayList<>();
 
@@ -137,14 +144,25 @@ public class MapFilter {
                 result.addAll(group);
             }
         }
+
+        // Add back all LLM-matched elements (they should not be filtered)
+        result.addAll(llmMatched);
+
         matches.clear();
         matches.addAll(result);
     }
 
     public static void filterInExactMatch(List<SchemaElementMatch> matches) {
-        Map<String, List<SchemaElementMatch>> fullMatches =
-                matches.stream().filter(schemaElementMatch -> schemaElementMatch.isFullMatched())
-                        .collect(Collectors.groupingBy(SchemaElementMatch::getWord));
+        // Separate LLM-matched elements (should not be filtered)
+        List<SchemaElementMatch> llmMatched = matches.stream()
+                .filter(SchemaElementMatch::isLlmMatched).collect(Collectors.toList());
+
+        List<SchemaElementMatch> nonLlmMatched = matches.stream()
+                .filter(match -> !match.isLlmMatched()).collect(Collectors.toList());
+
+        Map<String, List<SchemaElementMatch>> fullMatches = nonLlmMatched.stream()
+                .filter(schemaElementMatch -> schemaElementMatch.isFullMatched())
+                .collect(Collectors.groupingBy(SchemaElementMatch::getWord));
         Set<String> keys = new HashSet<>(fullMatches.keySet());
         for (String key1 : keys) {
             for (String key2 : keys) {
@@ -153,13 +171,16 @@ public class MapFilter {
                 }
             }
         }
-        List<SchemaElementMatch> notFullMatches =
-                matches.stream().filter(schemaElementMatch -> !schemaElementMatch.isFullMatched())
-                        .collect(Collectors.toList());
+        List<SchemaElementMatch> notFullMatches = nonLlmMatched.stream()
+                .filter(schemaElementMatch -> !schemaElementMatch.isFullMatched())
+                .collect(Collectors.toList());
 
         List<SchemaElementMatch> mergedMatches = new ArrayList<>();
         fullMatches.values().forEach(mergedMatches::addAll);
         mergedMatches.addAll(notFullMatches);
+        // Add back all LLM-matched elements
+        mergedMatches.addAll(llmMatched);
+
         matches.clear();
         matches.addAll(mergedMatches);
     }
