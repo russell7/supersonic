@@ -35,18 +35,16 @@ public class ChatModelParameters {
     public static final Parameter CHAT_MODEL_TIMEOUT =
             new Parameter("timeOut", "60", "超时时间(秒)", "", "number", MODULE_NAME);
 
-    public static final Parameter CHAT_MODEL_LOG_REQUESTS =
-            new Parameter("logRequests", "false", "记录请求日志",
-                    "是否记录发送到LLM的请求内容，开启后可在日志中查看完整的请求参数", "bool", MODULE_NAME);
+    public static final Parameter CHAT_MODEL_LOG_REQUESTS = new Parameter("logRequests", "false",
+            "记录请求日志", "是否记录发送到LLM的请求内容，开启后可在日志中查看完整的请求参数", "bool", MODULE_NAME);
 
-    public static final Parameter CHAT_MODEL_LOG_RESPONSES =
-            new Parameter("logResponses", "false", "记录响应日志",
-                    "是否记录从LLM返回的响应内容，开启后可在日志中查看完整的响应数据", "bool", MODULE_NAME);
+    public static final Parameter CHAT_MODEL_LOG_RESPONSES = new Parameter("logResponses", "false",
+            "记录响应日志", "是否记录从LLM返回的响应内容，开启后可在日志中查看完整的响应数据", "bool", MODULE_NAME);
 
     public static List<Parameter> getParameters() {
         return Lists.newArrayList(CHAT_MODEL_PROVIDER, CHAT_MODEL_BASE_URL, CHAT_MODEL_API_KEY,
-                CHAT_MODEL_NAME, CHAT_MODEL_API_VERSION, CHAT_MODEL_TEMPERATURE,
-                CHAT_MODEL_TIMEOUT, CHAT_MODEL_LOG_REQUESTS, CHAT_MODEL_LOG_RESPONSES);
+                CHAT_MODEL_NAME, CHAT_MODEL_API_VERSION, CHAT_MODEL_TEMPERATURE, CHAT_MODEL_TIMEOUT,
+                CHAT_MODEL_LOG_REQUESTS, CHAT_MODEL_LOG_RESPONSES);
     }
 
     private static List<String> getCandidateProviders() {

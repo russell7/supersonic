@@ -27,9 +27,8 @@ public class OllamaModelFactory implements ModelFactory, InitializingBean {
         log.info(
                 "Creating ChatModel - provider: {}, baseUrl: {}, model: {}, timeout: {}s, temperature: {}, maxRetries: {}, logRequests: {}, logResponses: {}",
                 PROVIDER, modelConfig.getBaseUrl(), modelConfig.getModelName(),
-                modelConfig.getTimeOut(), modelConfig.getTemperature(),
-                modelConfig.getMaxRetries(), modelConfig.getLogRequests(),
-                modelConfig.getLogResponses());
+                modelConfig.getTimeOut(), modelConfig.getTemperature(), modelConfig.getMaxRetries(),
+                modelConfig.getLogRequests(), modelConfig.getLogResponses());
         return OllamaChatModel.builder().baseUrl(modelConfig.getBaseUrl())
                 .modelName(modelConfig.getModelName()).temperature(modelConfig.getTemperature())
                 .timeout(Duration.ofSeconds(modelConfig.getTimeOut())).topP(modelConfig.getTopP())

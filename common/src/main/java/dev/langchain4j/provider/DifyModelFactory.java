@@ -23,8 +23,7 @@ public class DifyModelFactory implements ModelFactory, InitializingBean {
 
     @Override
     public ChatLanguageModel createChatModel(ChatModelConfig modelConfig) {
-        log.info(
-                "Creating ChatModel - provider: {}, baseUrl: {}, model: {}, timeout: {}s",
+        log.info("Creating ChatModel - provider: {}, baseUrl: {}, model: {}, timeout: {}s",
                 PROVIDER, modelConfig.getBaseUrl(), modelConfig.getModelName(),
                 modelConfig.getTimeOut());
         return DifyAiChatModel.builder().baseUrl(modelConfig.getBaseUrl())
