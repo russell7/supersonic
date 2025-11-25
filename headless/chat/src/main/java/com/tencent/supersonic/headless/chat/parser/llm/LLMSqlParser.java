@@ -24,15 +24,26 @@ public class LLMSqlParser implements SemanticParser {
 
     @Override
     public void parse(ChatQueryContext queryCtx) {
+        log.info("==================== LLMSqlParser.parse() CALLED ====================");
+        log.info("Query text: {}, enableLLM: {}", queryCtx.getRequest().getQueryText(),
+                queryCtx.getRequest().getText2SQLType().enableLLM());
         try {
             // 1.determine whether to skip this parser.
             if (!queryCtx.getRequest().getText2SQLType().enableLLM()) {
+                log.warn("LLMSqlParser skipped: enableLLM is false");
                 return;
             }
             // 2.get dataSetId from queryCtx and chatCtx.
             LLMRequestService requestService = ContextUtils.getBean(LLMRequestService.class);
             Long dataSetId = requestService.getDataSetId(queryCtx);
             if (dataSetId == null) {
+                log.warn(
+                        "LLMSqlParser skipped: no suitable DataSet found for query [{}]. "
+                                + "Matched DataSets: {}, All matched elements: {}. "
+                                + "Please check if DataSet is properly configured and indexed.",
+                        queryCtx.getRequest().getQueryText(),
+                        queryCtx.getMapInfo().getMatchedDataSetInfos(),
+                        queryCtx.getMapInfo().getDataSetElementMatches());
                 return;
             }
             log.info("try generating query statement for query:{}, dataSetId:{}",

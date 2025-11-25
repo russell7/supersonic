@@ -77,6 +77,20 @@ public class PromptHelper {
             }
             results.add(ts);
         }
+
+        // Log few-shot exemplar selection details
+        log.info("==================== Few-Shot Exemplar Selection ====================");
+        log.info("Total exemplars available: {}", exemplars.size());
+        log.info("Self-consistency rounds: {}", selfConsistencyNumber);
+        log.info("Few-shot number per round: {}", fewShotNumber);
+        for (int i = 0; i < results.size(); i++) {
+            List<Text2SQLExemplar> selected = results.get(i);
+            log.info("Round {}: Selected {} exemplars", i + 1, selected.size());
+            selected.forEach(ex -> log.info("  - Question: [{}], Similarity: {}", ex.getQuestion(),
+                    String.format("%.4f", ex.getSimilarity())));
+        }
+        log.info("====================================================================");
+
         return results;
     }
 

@@ -27,11 +27,21 @@ public class HeuristicDataSetResolver implements DataSetResolver {
     public Long resolve(ChatQueryContext chatQueryContext, Set<Long> agentDataSetIds) {
         SchemaMapInfo mapInfo = chatQueryContext.getMapInfo();
         Set<Long> matchedDataSets = mapInfo.getMatchedDataSetInfos();
+        log.info("DataSetResolver - initial matched DataSets: {}, agentDataSetIds: {}",
+                matchedDataSets, agentDataSetIds);
         if (CollectionUtils.isNotEmpty(agentDataSetIds)) {
             matchedDataSets.retainAll(agentDataSetIds);
+            log.info("DataSetResolver - after filtering by agent: {}", matchedDataSets);
+        }
+        if (matchedDataSets.isEmpty()) {
+            log.warn("DataSetResolver - no DataSet matched! Available DataSets in schema: {}",
+                    chatQueryContext.getSemanticSchema().getDataSetIdToName().keySet());
+            return null;
         }
         if (matchedDataSets.size() == 1) {
-            return matchedDataSets.stream().findFirst().get();
+            Long dataSetId = matchedDataSets.stream().findFirst().get();
+            log.info("DataSetResolver - single DataSet matched: {}", dataSetId);
+            return dataSetId;
         }
         return selectDataSetByMatchSimilarity(mapInfo);
     }

@@ -127,13 +127,24 @@ public class OnePassSCSqlGenStrategy extends SqlGenStrategy {
     }
 
     private Prompt generatePrompt(LLMReq llmReq, LLMResp llmResp, ChatApp chatApp) {
+        // Log prompt building with exemplars
+        log.info("==================== Building LLM Prompt with Exemplars ====================");
+        log.info("Query: {}", llmReq.getQueryText());
+        log.info("Using {} exemplars in prompt:", llmReq.getDynamicExemplars().size());
+
         StringBuilder exemplars = new StringBuilder();
         for (Text2SQLExemplar exemplar : llmReq.getDynamicExemplars()) {
+            log.info("  - Question: [{}]", exemplar.getQuestion());
+            log.info("    SQL: {}",
+                    exemplar.getSql().length() > 80 ? exemplar.getSql().substring(0, 80) + "..."
+                            : exemplar.getSql());
+
             String exemplarStr = String.format("\nQuestion:%s,Schema:%s,SideInfo:%s,SQL:%s",
                     exemplar.getQuestion(), exemplar.getDbSchema(), exemplar.getSideInfo(),
                     exemplar.getSql());
             exemplars.append(exemplarStr);
         }
+        log.info("===========================================================================");
         String dataSemantics = promptHelper.buildSchemaStr(llmReq);
         String sideInformation = promptHelper.buildSideInformation(llmReq);
         llmResp.setSchema(dataSemantics);
