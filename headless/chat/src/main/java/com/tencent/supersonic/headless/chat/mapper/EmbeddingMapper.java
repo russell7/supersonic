@@ -90,13 +90,15 @@ public class EmbeddingMapper extends BaseMapper {
 
                 // Add each dimension to mapInfo
                 for (SchemaElement dimension : modelDimensions) {
-                    // IMPORTANT: Keep MODEL's detectWord as word, not dimension name
-                    // The key is llmMatched=true to bypass MapFilter rules
+                    // IMPORTANT: Use dimension's real name as word for correct schema prompt
+                    // detectWord keeps MODEL's detectWord for tracing origin
+                    // llmMatched=true bypasses MapFilter rules
                     SchemaElementMatch dimensionMatch = SchemaElementMatch.builder()
                             .element(dimension).frequency(BaseWordBuilder.DEFAULT_FREQUENCY)
-                            .word(matchResult.getDetectWord()) // Keep MODEL's detectWord
+                            .word(dimension.getName()) // Use dimension's real name
                             .similarity(matchResult.getSimilarity())
-                            .detectWord(matchResult.getDetectWord()) // Keep MODEL's detectWord
+                            .detectWord(matchResult.getDetectWord()) // MODEL's detectWord for
+                                                                     // tracing
                             .build();
                     // Mark as LLM matched to bypass MapFilter rules - THIS IS THE KEY!
                     dimensionMatch.setLlmMatched(true);
@@ -106,8 +108,8 @@ public class EmbeddingMapper extends BaseMapper {
 
                     log.info(
                             "  ✓ Added dimension [{}] (id={}) from MODEL [{}], word=[{}], detectWord=[{}]",
-                            dimension.getName(), dimension.getId(), elementId,
-                            matchResult.getDetectWord(), matchResult.getDetectWord());
+                            dimension.getName(), dimension.getId(), elementId, dimension.getName(),
+                            matchResult.getDetectWord());
                 }
 
                 log.info("========================================================");
