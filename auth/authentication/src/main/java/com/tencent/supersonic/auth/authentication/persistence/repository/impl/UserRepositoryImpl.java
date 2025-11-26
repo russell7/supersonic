@@ -73,6 +73,13 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public UserTokenDO getUserTokenByToken(String token) {
+        QueryWrapper<UserTokenDO> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(UserTokenDO::getToken, token);
+        return userTokenDOMapper.selectOne(queryWrapper);
+    }
+
+    @Override
     public void deleteUserTokenByName(String userName) {
         QueryWrapper<UserTokenDO> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(UserTokenDO::getUserName, userName);

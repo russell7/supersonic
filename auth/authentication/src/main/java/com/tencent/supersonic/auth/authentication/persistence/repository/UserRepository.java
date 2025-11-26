@@ -23,6 +23,8 @@ public interface UserRepository {
 
     UserTokenDO getUserTokenByName(String tokenName);
 
+    UserTokenDO getUserTokenByToken(String token);
+
     void deleteUserTokenByName(String userName);
 
     void deleteUserToken(Long tokenId);

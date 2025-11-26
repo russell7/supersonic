@@ -94,21 +94,31 @@ public class TokenService {
 
     public Optional<Claims> getClaims(String token, String appKey) {
         try {
-            if (StringUtils.isNotBlank(appKey) && appKey.startsWith("SysDbToken:")) {// 如果是配置的长期令牌，需校验数据库是否存在该配置
+            String tokenStr = getTokenString(token);
+            String realAppKey = appKey;
+            if (StringUtils.isNotBlank(tokenStr)) {
                 UserRepository userRepository = ContextUtils.getBean(UserRepository.class);
-                UserTokenDO dbToken =
-                        userRepository.getUserTokenByName(appKey.substring("SysDbToken:".length()));
-                if (dbToken == null || !dbToken.getToken().equals(token.replace("Bearer ", ""))) {
-                    throw new AccessException("Token does not exist :" + appKey);
+                UserTokenDO userToken = userRepository.getUserTokenByToken(tokenStr);
+                if (userToken != null) {
+                    realAppKey = "SysDbToken:" + userToken.getName();
                 }
             }
-            String tokenSecret = getTokenSecret(appKey);
+            if (StringUtils.isNotBlank(realAppKey) && realAppKey.startsWith("SysDbToken:")) {
+                // 如果是配置的长期令牌，需校验数据库是否存在该配置
+                UserRepository userRepository = ContextUtils.getBean(UserRepository.class);
+                UserTokenDO dbToken =
+                        userRepository.getUserTokenByName(realAppKey.substring("SysDbToken:".length()));
+                if (dbToken == null || !dbToken.getToken().equals(token.replace("Bearer ", ""))) {
+                    throw new AccessException("Token does not exist :" + realAppKey);
+                }
+            }
+            String tokenSecret = getTokenSecret(realAppKey);
             Claims claims =
                     Jwts.parser().setSigningKey(tokenSecret.getBytes(StandardCharsets.UTF_8))
                             .build().parseClaimsJws(getTokenString(token)).getBody();
             return Optional.of(claims);
         } catch (Exception e) {
-            log.info("can not getClaims from appKey:{} token:{}, please login", appKey, token);
+            log.info("can not getClaims from appKey:{} token:{}, error {}, please login", appKey, token, e.getMessage());
         }
         return Optional.empty();
     }
