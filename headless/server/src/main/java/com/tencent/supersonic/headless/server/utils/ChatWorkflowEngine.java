@@ -51,9 +51,9 @@ public class ChatWorkflowEngine {
                 log.error("ChatWorkflow timeout after {}ms in state: {}", elapsedTime,
                         queryCtx.getChatWorkflowState());
                 parseResult.setState(ParseResp.ParseState.FAILED);
-                parseResult.setErrorMsg(String.format(
-                        "Workflow timeout after %d seconds in state: %s",
-                        elapsedTime / 1000, queryCtx.getChatWorkflowState()));
+                parseResult
+                        .setErrorMsg(String.format("Workflow timeout after %d seconds in state: %s",
+                                elapsedTime / 1000, queryCtx.getChatWorkflowState()));
                 queryCtx.setChatWorkflowState(ChatWorkflowState.FINISHED);
                 break;
             }
@@ -64,9 +64,9 @@ public class ChatWorkflowEngine {
                 log.error("ChatWorkflow exceeded max iterations ({}) in state: {}", MAX_ITERATIONS,
                         queryCtx.getChatWorkflowState());
                 parseResult.setState(ParseResp.ParseState.FAILED);
-                parseResult.setErrorMsg(String.format(
-                        "Workflow exceeded maximum iterations in state: %s",
-                        queryCtx.getChatWorkflowState()));
+                parseResult.setErrorMsg(
+                        String.format("Workflow exceeded maximum iterations in state: %s",
+                                queryCtx.getChatWorkflowState()));
                 queryCtx.setChatWorkflowState(ChatWorkflowState.FINISHED);
                 break;
             }
